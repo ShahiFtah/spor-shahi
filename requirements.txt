@@ -1,0 +1,8 @@
+streamlit>=1.40
+openai>=1.50
+scikit-learn>=1.4
+python-dotenv>=1.0
+pytest>=8.0
+fastembed>=0.4; python_version < "3.15"  # onnxruntime finnes ikke for 3.15 ennå
+pypdf>=4.0
+numpy>=1.26
