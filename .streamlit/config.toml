@@ -1,0 +1,73 @@
+# Tema som matcher shahiftah.me: blekk på papirhvit, signaloransje kun for
+# det som er aktivt, Inter til tekst og Space Grotesk til titler.
+# Fontene ligger i static/fonts (Inter og Space Grotesk, SIL Open Font License).
+
+[server]
+enableStaticServing = true
+
+[browser]
+gatherUsageStats = false
+
+[client]
+toolbarMode = "minimal"
+
+[theme]
+font = "Inter, system-ui, sans-serif"
+headingFont = "Space Grotesk, Inter, system-ui, sans-serif"
+baseRadius = "10px"
+baseFontSize = 15
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/inter-latin-400-normal.woff2"
+weight = 400
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/inter-latin-ext-400-normal.woff2"
+weight = 400
+style = "normal"
+unicodeRange = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF"
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/inter-latin-600-normal.woff2"
+weight = 600
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Inter"
+url = "app/static/fonts/inter-latin-ext-600-normal.woff2"
+weight = 600
+style = "normal"
+unicodeRange = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF"
+
+[[theme.fontFaces]]
+family = "Space Grotesk"
+url = "app/static/fonts/space-grotesk-latin-500-normal.woff2"
+weight = 500
+style = "normal"
+
+[[theme.fontFaces]]
+family = "Space Grotesk"
+url = "app/static/fonts/space-grotesk-latin-ext-500-normal.woff2"
+weight = 500
+style = "normal"
+unicodeRange = "U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+1E00-1E9F, U+2C60-2C7F, U+A720-A7FF"
+
+[theme.light]
+primaryColor = "#c2410c"
+backgroundColor = "#fafaf8"
+secondaryBackgroundColor = "#f1f1ec"
+textColor = "#111110"
+linkColor = "#c2410c"
+borderColor = "#e3e3dd"
+
+[theme.dark]
+primaryColor = "#ff7a3d"
+backgroundColor = "#0d0d0c"
+secondaryBackgroundColor = "#1a1a18"
+textColor = "#f0f0eb"
+linkColor = "#ff7a3d"
+borderColor = "#2a2a27"

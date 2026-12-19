@@ -29,6 +29,12 @@ EXAMPLES = [
     "Hva gjorde han i DNB?",
     "What projects has he built?",
 ]
+EXAMPLES_EN = [
+    "Who is Shahi?",
+    "Why should we hire him?",
+    "What did he do at DNB?",
+    "What projects has he built?",
+]
 
 load_dotenv()
 # På Streamlit Community Cloud ligger nøkkelen i st.secrets i stedet for .env
@@ -105,28 +111,55 @@ def answer_question(question: str, history: list[dict[str, str]]) -> tuple[str, 
     return answer, sources
 
 
-st.set_page_config(page_title="Spør Shahi", page_icon="💬", layout="centered")
-st.title("💬 Spør Shahi")
-st.caption(
-    "Spør om alt du lurer på om Shahi Ayad Ftah, som i et intervju: utdanning, "
-    "erfaring, prosjekter, ferdigheter og sertifiseringer. Svarene bygger kun på "
-    "informasjon fra Shahi selv."
+# Widget-modus: når appen vises inni shahiftah.me (?widget=1&lang=en).
+# Da står tittelen allerede i nettsidens eget panel, så appen vises kompakt.
+WIDGET = st.query_params.get("widget") == "1"
+ENGLISH = st.query_params.get("lang") == "en"
+
+st.set_page_config(
+    page_title="Spør Shahi",
+    page_icon="💬",
+    layout="centered",
+    initial_sidebar_state="collapsed" if WIDGET else "auto",
 )
 
-with st.sidebar:
-    st.subheader("Om prosjektet")
+if WIDGET:
+    # Mindre luft rundt innholdet, så det passer i et lite panel.
     st.markdown(
-        "Laget med **Python**, **Streamlit**, **scikit-learn**, **fastembed** og en "
-        "språkmodell via **OpenRouter**. Teknikken heter *RAG* "
-        "(retrieval-augmented generation), med hybrid søk og automatisk faktasjekk.\n\n"
-        "[Kildekode på GitHub](https://github.com/ShahiFtah) · "
-        "[LinkedIn](https://www.linkedin.com/in/shahiftah/) · "
-        "[Portefølje](https://shahiftah.me/)"
+        "<style>.block-container{padding:1rem 1rem 5rem !important}</style>",
+        unsafe_allow_html=True,
     )
-    st.caption(f"Søkemetode: {get_retriever().mode}")
-    if st.button("Start ny samtale"):
-        st.session_state.messages = []
-        st.rerun()
+    st.caption(
+        "Ask anything about Shahi, like in an interview. Answers are based only on "
+        "information from Shahi himself, but the AI can make mistakes."
+        if ENGLISH
+        else "Spør om alt du lurer på om Shahi, som i et intervju. Svarene bygger kun på "
+        "informasjon fra Shahi selv, men AI kan ta feil."
+    )
+else:
+    st.title("💬 Spør Shahi")
+    st.caption(
+        "Spør om alt du lurer på om Shahi Ayad Ftah, som i et intervju: utdanning, "
+        "erfaring, prosjekter, ferdigheter og sertifiseringer. Svarene bygger kun på "
+        "informasjon fra Shahi selv."
+    )
+
+# Sidepanelet vises bare i full versjon, ikke i widgeten på nettsiden.
+if not WIDGET:
+    with st.sidebar:
+        st.subheader("Om prosjektet")
+        st.markdown(
+            "Laget med **Python**, **Streamlit**, **scikit-learn**, **fastembed** og en "
+            "språkmodell via **OpenRouter**. Teknikken heter *RAG* "
+            "(retrieval-augmented generation), med hybrid søk og automatisk faktasjekk.\n\n"
+            "[Kildekode på GitHub](https://github.com/ShahiFtah) · "
+            "[LinkedIn](https://www.linkedin.com/in/shahiftah/) · "
+            "[Portefølje](https://shahiftah.me/)"
+        )
+        st.caption(f"Søkemetode: {get_retriever().mode}")
+        if st.button("Start ny samtale"):
+            st.session_state.messages = []
+            st.rerun()
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
@@ -138,12 +171,14 @@ for msg in st.session_state.messages:
 # Eksempelspørsmål som knapper når samtalen er tom
 clicked = None
 if not st.session_state.messages:
-    cols = st.columns(2)
-    for i, example in enumerate(EXAMPLES):
-        if cols[i % 2].button(example, use_container_width=True):
+    examples = EXAMPLES_EN if ENGLISH else EXAMPLES
+    cols = st.columns(1 if WIDGET else 2)
+    for i, example in enumerate(examples):
+        if cols[i % len(cols)].button(example, use_container_width=True):
             clicked = example
 
-question = st.chat_input("Spør om Shahi ...") or clicked
+placeholder_text = "Ask about Shahi ..." if ENGLISH else "Spør om Shahi ..."
+question = st.chat_input(placeholder_text) or clicked
 
 if question:
     asked = sum(m["role"] == "user" for m in st.session_state.messages)
