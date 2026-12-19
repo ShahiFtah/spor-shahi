@@ -6,6 +6,7 @@ Kjør lokalt:  streamlit run app.py
 from __future__ import annotations
 
 import os
+import sys
 from pathlib import Path
 
 import streamlit as st
@@ -36,6 +37,10 @@ EXAMPLES_EN = [
     "What projects has he built?",
 ]
 
+# Skriv logger med en gang. Ellers holder Python dem tilbake på serveren,
+# og feilmeldinger vises ikke i loggen på Streamlit Cloud.
+sys.stdout.reconfigure(line_buffering=True)
+
 load_dotenv()
 # På Streamlit Community Cloud ligger nøkkelen i st.secrets i stedet for .env
 try:
@@ -61,6 +66,29 @@ def get_llm() -> LLM:
 def knowledge_chunks() -> list:
     """Alle tekstbitene fra markdown-filene, altså hele kunnskapsbasen."""
     return [c for c in get_retriever().chunks if c.source.endswith(".md")]
+
+
+def friendly_error(err: Exception, english: bool = False) -> str:
+    """Forklar feilen for besøkende uten tekniske detaljer."""
+    name = type(err).__name__
+    contact = "[send Shahi an email](mailto:shahi55@outlook.com)" if english else "[send Shahi en e-post](mailto:shahi55@outlook.com)"
+    if name == "RateLimitError":
+        return (
+            f"The assistant has reached today's limit of free questions. Please try again tomorrow, or {contact}."
+            if english
+            else f"Assistenten har nådd dagens grense for gratis spørsmål. Prøv igjen i morgen, eller {contact}."
+        )
+    if name in ("AuthenticationError", "PermissionDeniedError") or "OPENROUTER_API_KEY" in str(err):
+        return (
+            f"The assistant is temporarily unavailable. In the meantime, you can {contact}."
+            if english
+            else f"Assistenten er midlertidig utilgjengelig. I mellomtiden kan du {contact}."
+        )
+    return (
+        "Sorry, something went wrong. Please try again in a moment."
+        if english
+        else "Beklager, noe gikk galt. Prøv igjen om litt."
+    )
 
 
 def answer_question(question: str, history: list[dict[str, str]]) -> tuple[str, list[str]]:
@@ -105,7 +133,7 @@ def answer_question(question: str, history: list[dict[str, str]]) -> tuple[str, 
             answer = link_email(answer, english=detect_language(question) == "engelsk")
             placeholder.markdown(answer)
     except Exception as err:  # vis en vennlig feilmelding i stedet for krasj
-        answer = "Beklager, noe gikk galt med språkmodellen. Prøv igjen om litt."
+        answer = friendly_error(err, english=detect_language(question) == "engelsk")
         placeholder.error(answer)
         print(f"LLM-feil: {err!r}")
     return answer, sources
