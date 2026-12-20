@@ -31,7 +31,7 @@ Spørsmål ───────┤                                ├─► RRF
 3. **Hele kunnskapsbasen i hver forespørsel** (`bot/prompt.py`): Kunnskapsbasen er bare rundt 5 000 tokens, så den sendes hel. Da går ikke modellen glipp av noe selv om søket bommer. Søket markerer hvilke deler som er mest relevante og henter PDF-utdrag. Kildene logges i terminalen for feilsøking, men vises ikke i chatten.
 4. **Regler for intervju** (`bot/prompt.py`): Generelle spørsmål får alt i en fast prioritert rekkefølge, mens spesifikke spørsmål får bare det som spørres om. Ukjent informasjon, som lønn, oppstart og svakheter, henvises til meg. Det er egne regler mot overdrivelse, og for å skille mellom fullført og pågående, og mellom teamarbeid og eget arbeid. Koden bestemmer selv om spørsmålet er på norsk eller engelsk.
 5. **Faktasjekk** (`bot/factcheck.py`): Alle tall i svaret må finnes i faktaene, som siffer eller ord («seks» = 6). Ellers skrives svaret om.
-6. **LLM** (`bot/llm.py`): Google Gemini 2.5 Flash som hovedmodell, og gratismodeller via OpenRouter som reserve. Begge brukes gjennom det OpenAI-kompatible API-et, med temperatur 0 og uten «tenking». Er én leverandør opptatt eller har nådd dagsgrensen, går boten automatisk videre til neste.
+6. **LLM** (`bot/llm.py`): Google Gemini (Flash-modellene, med flere i reserve fordi Google faser ut modeller) som hovedmodell, og gratismodeller via OpenRouter som reserve. Begge brukes gjennom det OpenAI-kompatible API-et, med temperatur 0 og uten «tenking». Er én leverandør opptatt eller har nådd dagsgrensen, går boten automatisk videre til neste.
 7. **Grensesnitt** (`app.py`): Streamlit-chat, og en kompakt widget-visning (`?widget=1`) som brukes på shahiftah.me.
 
 ## Valg jeg har tatt

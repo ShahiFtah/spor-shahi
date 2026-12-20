@@ -122,11 +122,13 @@ def answer_question(question: str, history: list[dict[str, str]]) -> tuple[str, 
     facts = build_facts(knowledge, relevant)
 
     placeholder = st.empty()
+    llm = None
     try:
+        llm = get_llm()
         with st.spinner("Tenker ..."):
             answer = ""
             try:
-                for token in get_llm().stream(messages):
+                for token in llm.stream(messages):
                     answer += token
                     placeholder.markdown(answer + " ▌")
             except Exception as err:
@@ -136,10 +138,10 @@ def answer_question(question: str, history: list[dict[str, str]]) -> tuple[str, 
                     raise
                 print(f"Modellen er opptatt, prøver igjen: {err!r}")
                 time.sleep(4)
-                answer = get_llm().complete(messages)
+                answer = llm.complete(messages)
             # Gratismodeller gir av og til et tomt svar. Da prøver vi én gang til.
             if not answer.strip():
-                answer = get_llm().complete(messages)
+                answer = llm.complete(messages)
 
         # Faktasjekk: oppdiktede tall, eller ord som "FAKTA" og "konteksten"?
         problem = problems_in(answer, facts)
@@ -150,7 +152,7 @@ def answer_question(question: str, history: list[dict[str, str]]) -> tuple[str, 
                 {"role": "assistant", "content": answer},
                 {"role": "user", "content": problem},
             ]
-            answer = get_llm().complete(retry) or answer
+            answer = llm.complete(retry) or answer
 
         if not answer.strip():
             answer = "Jeg fikk ikke noe svar fra språkmodellen. Prøv å spørre igjen."
@@ -162,6 +164,8 @@ def answer_question(question: str, history: list[dict[str, str]]) -> tuple[str, 
         answer = friendly_error(err, english=detect_language(question) == "engelsk")
         placeholder.error(answer)
         print(f"LLM-feil: {err!r}")
+    if llm is not None and llm.last_model:
+        st.session_state.last_model = llm.last_model
     return answer, sources
 
 
@@ -211,6 +215,8 @@ if not WIDGET:
             "[Portefølje](https://shahiftah.me/)"
         )
         st.caption(f"Søkemetode: {get_retriever().mode}")
+        if st.session_state.get("last_model"):
+            st.caption(f"Siste svar fra: {st.session_state.last_model}")
         if st.button("Start ny samtale"):
             st.session_state.messages = []
             st.rerun()

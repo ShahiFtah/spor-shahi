@@ -3,6 +3,7 @@
 Boten kan bruke flere leverandører og prøver dem i rekkefølge:
 
 1. Google Gemini (hvis GEMINI_API_KEY er satt): rask, gratisnivå, svært god på norsk.
+   Flere Gemini-modeller prøves i rekkefølge, fordi Google faser ut modeller jevnlig.
 2. OpenRouter (hvis OPENROUTER_API_KEY er satt): gratis åpne modeller som reserve.
 
 Begge har et OpenAI-kompatibelt API, så vi bruker den offisielle `openai`-pakken
@@ -19,8 +20,15 @@ from dataclasses import dataclass, field
 from openai import OpenAI
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-# Gemini 2.5 Flash: gratisnivå, rask, og "tenking" kan slås helt av.
-GEMINI_DEFAULT_MODEL = "gemini-2.5-flash"
+# Gemini-modeller med gratisnivå, prøvd i rekkefølge. Google bytter ut modeller
+# jevnlig (en utfaset modell gir feilkode 404), så vi har flere å falle tilbake på.
+# Verdien er innstillingen for "tenking": så lite som mulig, så svaret kommer raskt.
+# 3.x-modellene kan ikke slå av tenking helt, men "minimal" er nesten av.
+GEMINI_MODELS = {
+    "gemini-3.5-flash": "minimal",
+    "gemini-3.1-flash-lite": "minimal",
+    "gemini-2.5-flash": "none",
+}
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
 OPENROUTER_DEFAULT_MODEL = "google/gemma-4-31b-it:free"
@@ -60,15 +68,19 @@ def providers_from_env() -> list[Provider]:
     """Bygg leverandørlisten ut fra hvilke nøkler som finnes."""
     providers: list[Provider] = []
     if key := os.getenv("GEMINI_API_KEY"):
-        providers.append(
-            Provider(
-                name="gemini",
-                model=os.getenv("GEMINI_MODEL", GEMINI_DEFAULT_MODEL),
-                client=_client(key, GEMINI_BASE_URL),
-                # Slå av "tenking", så svaret kommer raskt.
-                extra_body={"reasoning_effort": "none"},
+        client = _client(key, GEMINI_BASE_URL)
+        models = dict(GEMINI_MODELS)
+        if chosen := os.getenv("GEMINI_MODEL"):  # egen modell først, hvis valgt
+            models = {chosen: models.get(chosen, "low"), **models}
+        for model, effort in models.items():
+            providers.append(
+                Provider(
+                    name="gemini",
+                    model=model,
+                    client=client,
+                    extra_body={"reasoning_effort": effort},
+                )
             )
-        )
     if key := os.getenv("OPENROUTER_API_KEY"):
         model = os.getenv("MODEL", OPENROUTER_DEFAULT_MODEL)
         providers.append(
@@ -97,6 +109,7 @@ class LLM:
     def __init__(self, providers: list[Provider] | None = None, log: Callable = print):
         self.providers = providers if providers is not None else providers_from_env()
         self.log = log
+        self.last_model: str | None = None  # hvilken modell som svarte sist
 
     def stream(self, messages: list[dict[str, str]]) -> Iterator[str]:
         """Strøm svaret bit for bit fra første leverandør som svarer."""
@@ -115,6 +128,7 @@ class LLM:
                         started = True
                         yield choice.delta.content
                 # "stop" = ferdig, "length" = svaret ble kuttet fordi det ble for langt.
+                self.last_model = f"{provider.name} · {model_used or provider.model}"
                 self.log(f"LLM: {provider.name} modell={model_used} stopp={finish_reason}")
                 if finish_reason == "length":
                     yield " …"
@@ -122,7 +136,7 @@ class LLM:
             except Exception as err:
                 if started:  # feil midt i et svar: ikke bland to svar sammen
                     raise
-                self.log(f"LLM: {provider.name} feilet, prøver neste: {err!r}")
+                self.log(f"LLM: {provider.name}/{provider.model} feilet, prøver neste: {err!r}")
                 last_error = err
         raise last_error  # alle leverandørene feilet
 
@@ -133,12 +147,13 @@ class LLM:
             try:
                 response = provider.create(messages, stream=False)
                 choice = response.choices[0]
+                self.last_model = f"{provider.name} · {response.model or provider.model}"
                 self.log(
                     f"LLM (omskriving): {provider.name} modell={response.model} "
                     f"stopp={choice.finish_reason}"
                 )
                 return choice.message.content or ""
             except Exception as err:
-                self.log(f"LLM: {provider.name} feilet, prøver neste: {err!r}")
+                self.log(f"LLM: {provider.name}/{provider.model} feilet, prøver neste: {err!r}")
                 last_error = err
         raise last_error

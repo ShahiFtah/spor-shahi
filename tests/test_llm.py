@@ -56,3 +56,15 @@ def test_feil_fra_alle_leverandorer_sendes_videre():
     )
     with pytest.raises(RateLimitError):
         list(llm.stream([]))
+
+
+def test_flere_gemini_modeller_i_rekkefolge(monkeypatch):
+    from bot.llm import providers_from_env
+
+    monkeypatch.setenv("GEMINI_API_KEY", "x")
+    monkeypatch.setenv("OPENROUTER_API_KEY", "y")
+    monkeypatch.delenv("GEMINI_MODEL", raising=False)
+    names = [(p.name, p.model) for p in providers_from_env()]
+    assert names[0] == ("gemini", "gemini-3.5-flash")
+    assert [n for n, _ in names].count("gemini") >= 2  # reserve hvis én er utfaset
+    assert names[-1][0] == "openrouter"  # OpenRouter til slutt
