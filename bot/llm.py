@@ -24,9 +24,11 @@ GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 # jevnlig (en utfaset modell gir feilkode 404), så vi har flere å falle tilbake på.
 # Verdien er innstillingen for "tenking": så lite som mulig, så svaret kommer raskt.
 # 3.x-modellene kan ikke slå av tenking helt, men "minimal" er nesten av.
+# Flash-Lite står først: i testen svarte den raskt, riktig og på god norsk,
+# mens gemini-3.5-flash feilet og gjorde svaret tregt.
 GEMINI_MODELS = {
-    "gemini-3.5-flash": "minimal",
     "gemini-3.1-flash-lite": "minimal",
+    "gemini-3.5-flash": "minimal",
     "gemini-2.5-flash": "none",
 }
 
@@ -59,9 +61,9 @@ class Provider:
 
 
 def _client(api_key: str, base_url: str) -> OpenAI:
-    # Gi opp etter ett minutt i stedet for å henge, og prøv ikke på nytt selv:
-    # da går vi heller rett videre til neste leverandør.
-    return OpenAI(api_key=api_key, base_url=base_url, timeout=60, max_retries=0)
+    # Gi opp etter 25 sekunder uten svar, og prøv ikke på nytt selv: da går vi
+    # heller rett videre til neste modell, så besøkende ikke venter i minutter.
+    return OpenAI(api_key=api_key, base_url=base_url, timeout=25, max_retries=0)
 
 
 def providers_from_env() -> list[Provider]:

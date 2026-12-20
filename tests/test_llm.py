@@ -65,6 +65,6 @@ def test_flere_gemini_modeller_i_rekkefolge(monkeypatch):
     monkeypatch.setenv("OPENROUTER_API_KEY", "y")
     monkeypatch.delenv("GEMINI_MODEL", raising=False)
     names = [(p.name, p.model) for p in providers_from_env()]
-    assert names[0] == ("gemini", "gemini-3.5-flash")
+    assert names[0] == ("gemini", "gemini-3.1-flash-lite")
     assert [n for n, _ in names].count("gemini") >= 2  # reserve hvis én er utfaset
     assert names[-1][0] == "openrouter"  # OpenRouter til slutt
