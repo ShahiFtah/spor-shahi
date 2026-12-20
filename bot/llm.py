@@ -20,16 +20,19 @@ from dataclasses import dataclass, field
 from openai import OpenAI
 
 GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
-# Gemini-modeller med gratisnivå, prøvd i rekkefølge. Google bytter ut modeller
-# jevnlig (en utfaset modell gir feilkode 404), så vi har flere å falle tilbake på.
-# Verdien er innstillingen for "tenking": så lite som mulig, så svaret kommer raskt.
-# Gemini 3-modellene kan ikke slå av tenking helt, men "minimal" er nesten av.
-# Flash-Lite står først: i testen svarte den raskt, riktig og på god norsk,
-# mens gemini-3.5-flash ofte er overbelastet (503). gemini-2.5-flash er fjernet,
-# fordi den svarte 404 (ikke tilgjengelig lenger).
+# Modeller via Googles API, prøvd i rekkefølge. Grensene er hentet fra
+# AI Studio (gratisnivå, desember 2026):
+#   gemini-3.1-flash-lite   15 per minutt, 500 per døgn
+#   gemini-3.5-flash-lite   15 per minutt, 500 per døgn
+#   gemma-4-31b-it          30 per minutt, 14 400 per døgn, men bare 16 000 tokens
+#                           per minutt (rundt to spørsmål i minuttet)
+# Verdien er innstillingen for "tenking": "minimal" er nesten av for Gemini 3.
+# Gemma har ingen slik innstilling (None). Google bytter ut modeller jevnlig;
+# en modell som ikke finnes lenger, gir feilkode 404 og hoppes bare over.
 GEMINI_MODELS = {
     "gemini-3.1-flash-lite": "minimal",
-    "gemini-3.5-flash": "minimal",
+    "gemini-3.5-flash-lite": "minimal",
+    "gemma-4-31b-it": None,
 }
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
@@ -73,14 +76,14 @@ def providers_from_env() -> list[Provider]:
         client = _client(key, GEMINI_BASE_URL)
         models = dict(GEMINI_MODELS)
         if chosen := os.getenv("GEMINI_MODEL"):  # egen modell først, hvis valgt
-            models = {chosen: models.get(chosen, "low"), **models}
+            models = {chosen: models.get(chosen, "minimal"), **models}
         for model, effort in models.items():
             providers.append(
                 Provider(
                     name="gemini",
                     model=model,
                     client=client,
-                    extra_body={"reasoning_effort": effort},
+                    extra_body={"reasoning_effort": effort} if effort else {},
                 )
             )
     if key := os.getenv("OPENROUTER_API_KEY"):
