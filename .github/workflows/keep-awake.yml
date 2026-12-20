@@ -1,0 +1,22 @@
+name: Hold boten våken
+
+# Streamlit setter gratisapper i dvale etter rundt 12 timer uten besøk.
+# Denne jobben besøker appen hver femte time, så den aldri rekker å sovne.
+# Kjøres også manuelt fra Actions-fanen («Run workflow»).
+on:
+  schedule:
+    - cron: "17 */5 * * *"
+  workflow_dispatch:
+
+jobs:
+  wake:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install playwright
+      - run: python -m playwright install --with-deps chromium
+      - run: python scripts/keep_awake.py

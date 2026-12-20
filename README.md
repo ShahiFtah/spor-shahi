@@ -45,6 +45,7 @@ Spørsmål ───────┤                                ├─► RRF
 | fastembed i stedet for sentence-transformers | Bruker ONNX i stedet for PyTorch, så installasjonen er mye mindre og passer på Streamlit Community Cloud. Faller tilbake på bare TF-IDF hvis modellen ikke kan lastes. |
 | Flere AI-leverandører i rekkefølge (Gemini, så OpenRouter) | Appen er offentlig og må være gratis å drifte. Gratismodeller blir ofte struped i travle perioder, og dagen etter lansering svarte OpenRouter bare med «opptatt». Med to leverandører er boten ikke avhengig av én. Gemini skriver også bedre norsk enn de åpne gratismodellene. |
 | Temperatur 0, uten tenking | Med tenking slått på ble svarene trege, tomme eller kuttet i testene. |
+| Automatisk vekking (`.github/workflows/keep-awake.yml`) | Streamlit setter gratisapper i dvale etter rundt 12 timer uten besøk. GitHub Actions åpner appen i en ekte nettleser hver femte time, så besøkende slipper å vente. Den stiller ingen spørsmål, så den bruker ingen AI-kvote. |
 | Grense på 20 spørsmål og 500 tegn per besøk | Beskytter den gratis API-kvoten mot misbruk. |
 
 **Personvern:** Spørsmål til boten sendes til Google Gemini eller OpenRouter for å lage svaret. På Geminis gratisnivå kan Google bruke innholdet til å forbedre produktene sine, så boten skal bare brukes til spørsmål om meg, ikke til personopplysninger.
