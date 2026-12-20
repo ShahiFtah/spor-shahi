@@ -46,7 +46,9 @@ load_dotenv()
 # På Streamlit Community Cloud ligger nøkkelen i st.secrets i stedet for .env
 try:
     for key in ("GEMINI_API_KEY", "GEMINI_MODEL", "OPENROUTER_API_KEY", "MODEL", "BASE_URL"):
-        if key in st.secrets and not os.getenv(key):
+        # Les alltid på nytt fra Secrets, så nye eller endrede nøkler
+        # virker med en gang uten at appen må startes på nytt.
+        if key in st.secrets:
             os.environ[key] = st.secrets[key]
 except FileNotFoundError:
     pass
@@ -59,8 +61,10 @@ def get_retriever() -> Retriever:
     return Retriever.from_folder(KNOWLEDGE_DIR, PDF_DIR, embedder=load_embedder())
 
 
-@st.cache_resource
 def get_llm() -> LLM:
+    # Lages på nytt for hvert spørsmål (det er billig). Tidligere ble den lagret
+    # i hukommelsen, og da ble en ny API-nøkkel ikke tatt i bruk før appen
+    # ble startet på nytt.
     return LLM()
 
 
