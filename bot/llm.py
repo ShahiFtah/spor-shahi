@@ -1,85 +1,144 @@
 """Snakker med språkmodellen (G-en i RAG: generation).
 
-Vi bruker OpenRouter, som har et OpenAI-kompatibelt API. Da kan vi bruke
-den offisielle `openai`-pakken og bare bytte base_url. Fordelen er at du
-kan bytte modell (Llama, Claude, GPT, Gemini ...) ved å endre én
-miljøvariabel, uten å røre koden.
+Boten kan bruke flere leverandører og prøver dem i rekkefølge:
+
+1. Google Gemini (hvis GEMINI_API_KEY er satt): rask, gratisnivå, svært god på norsk.
+2. OpenRouter (hvis OPENROUTER_API_KEY er satt): gratis åpne modeller som reserve.
+
+Begge har et OpenAI-kompatibelt API, så vi bruker den offisielle `openai`-pakken
+og bytter bare base_url. Er én leverandør opptatt, nede eller har nådd
+dagsgrensen, går boten videre til neste. Besøkende merker ingenting.
 """
 
 from __future__ import annotations
 
 import os
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
+from dataclasses import dataclass, field
 
 from openai import OpenAI
 
-DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
-# Hovedmodell: Googles Gemma 4 31B. Rask, god på norsk og stabil.
-DEFAULT_MODEL = "google/gemma-4-31b-it:free"
-# Reserver hvis hovedmodellen er opptatt. Populære gratismodeller blir ofte
-# struped av leverandøren i travle perioder (feilkode 429), så vi prøver en
-# annen Gemma-modell og til slutt OpenRouters gratis-ruter, som velger blant
-# alle gratismodeller. Alle er gratis, så en reserve kan aldri koste penger.
-FALLBACK_MODELS = ["google/gemma-4-26b-a4b-it:free", "openrouter/free"]
+GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
+# Gemini 2.5 Flash: gratisnivå, rask, og "tenking" kan slås helt av.
+GEMINI_DEFAULT_MODEL = "gemini-2.5-flash"
+
+OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
+OPENROUTER_DEFAULT_MODEL = "google/gemma-4-31b-it:free"
+# Reserver innad i OpenRouter. Populære gratismodeller blir ofte struped av
+# leverandøren i travle perioder (feilkode 429), så vi prøver en annen
+# Gemma-modell og til slutt gratis-ruteren, som velger blant alle gratismodeller.
+OPENROUTER_FALLBACK_MODELS = ["google/gemma-4-26b-a4b-it:free", "openrouter/free"]
 
 
-class LLM:
-    def __init__(
-        self,
-        api_key: str | None = None,
-        model: str | None = None,
-        base_url: str | None = None,
-    ):
-        api_key = api_key or os.getenv("OPENROUTER_API_KEY")
-        if not api_key:
-            raise RuntimeError(
-                "Mangler OPENROUTER_API_KEY. Legg den i .env eller i Streamlit secrets."
-            )
-        self.model = model or os.getenv("MODEL", DEFAULT_MODEL)
-        self.client = OpenAI(
-            api_key=api_key,
-            base_url=base_url or os.getenv("BASE_URL", DEFAULT_BASE_URL),
-            timeout=60,  # gi opp etter ett minutt i stedet for å henge for alltid
-            max_retries=1,
-        )
+@dataclass
+class Provider:
+    """Én leverandør: navn, klient, modell og leverandørspesifikke innstillinger."""
 
-    def _create(self, messages: list[dict[str, str]], stream: bool):
+    name: str
+    model: str
+    client: object
+    extra_body: dict = field(default_factory=dict)
+
+    def create(self, messages: list[dict[str, str]], stream: bool):
         return self.client.chat.completions.create(
             model=self.model,
             messages=messages,
             temperature=0,  # 0 = mest forutsigbart og faktatro
             max_tokens=2000,
             stream=stream,
-            # Slå av "tenking" (reasoning). Testene viste at tenkende modeller
-            # brukte opptil ett minutt, og noen ganger hele token-budsjettet, så
-            # svaret ble tomt eller kuttet midt i en setning.
-            extra_body={
-                "reasoning": {"enabled": False},
-                # OpenRouter prøver modellene i rekkefølge hvis den første feiler.
-                "models": [self.model, *FALLBACK_MODELS],
-            },
+            extra_body=self.extra_body,
         )
 
+
+def _client(api_key: str, base_url: str) -> OpenAI:
+    # Gi opp etter ett minutt i stedet for å henge, og prøv ikke på nytt selv:
+    # da går vi heller rett videre til neste leverandør.
+    return OpenAI(api_key=api_key, base_url=base_url, timeout=60, max_retries=0)
+
+
+def providers_from_env() -> list[Provider]:
+    """Bygg leverandørlisten ut fra hvilke nøkler som finnes."""
+    providers: list[Provider] = []
+    if key := os.getenv("GEMINI_API_KEY"):
+        providers.append(
+            Provider(
+                name="gemini",
+                model=os.getenv("GEMINI_MODEL", GEMINI_DEFAULT_MODEL),
+                client=_client(key, GEMINI_BASE_URL),
+                # Slå av "tenking", så svaret kommer raskt.
+                extra_body={"reasoning_effort": "none"},
+            )
+        )
+    if key := os.getenv("OPENROUTER_API_KEY"):
+        model = os.getenv("MODEL", OPENROUTER_DEFAULT_MODEL)
+        providers.append(
+            Provider(
+                name="openrouter",
+                model=model,
+                client=_client(key, os.getenv("BASE_URL", OPENROUTER_BASE_URL)),
+                extra_body={
+                    # Tenkende modeller brukte opptil ett minutt i testene, og noen
+                    # ganger hele token-budsjettet, så svaret ble tomt eller kuttet.
+                    "reasoning": {"enabled": False},
+                    # OpenRouter prøver modellene i rekkefølge hvis den første feiler.
+                    "models": [model, *OPENROUTER_FALLBACK_MODELS],
+                },
+            )
+        )
+    if not providers:
+        raise RuntimeError(
+            "Mangler API-nøkkel. Legg GEMINI_API_KEY og/eller OPENROUTER_API_KEY "
+            "i .env eller i Streamlit secrets."
+        )
+    return providers
+
+
+class LLM:
+    def __init__(self, providers: list[Provider] | None = None, log: Callable = print):
+        self.providers = providers if providers is not None else providers_from_env()
+        self.log = log
+
     def stream(self, messages: list[dict[str, str]]) -> Iterator[str]:
-        """Strøm svaret bit for bit, så brukeren ser teksten mens den skrives."""
-        model_used, finish_reason = None, None
-        for event in self._create(messages, stream=True):
-            model_used = getattr(event, "model", None) or model_used
-            if not event.choices:
-                continue
-            choice = event.choices[0]
-            finish_reason = choice.finish_reason or finish_reason
-            if choice.delta and choice.delta.content:
-                yield choice.delta.content
-        # Logg i terminalen hvilken modell som svarte og hvorfor den stoppet.
-        # "stop" = ferdig, "length" = svaret ble kuttet fordi det ble for langt.
-        print(f"LLM: modell={model_used} stopp={finish_reason}")
-        if finish_reason == "length":
-            yield " …"
+        """Strøm svaret bit for bit fra første leverandør som svarer."""
+        last_error: Exception | None = None
+        for provider in self.providers:
+            started = False
+            try:
+                model_used, finish_reason = None, None
+                for event in provider.create(messages, stream=True):
+                    model_used = getattr(event, "model", None) or model_used
+                    if not event.choices:
+                        continue
+                    choice = event.choices[0]
+                    finish_reason = choice.finish_reason or finish_reason
+                    if choice.delta and choice.delta.content:
+                        started = True
+                        yield choice.delta.content
+                # "stop" = ferdig, "length" = svaret ble kuttet fordi det ble for langt.
+                self.log(f"LLM: {provider.name} modell={model_used} stopp={finish_reason}")
+                if finish_reason == "length":
+                    yield " …"
+                return
+            except Exception as err:
+                if started:  # feil midt i et svar: ikke bland to svar sammen
+                    raise
+                self.log(f"LLM: {provider.name} feilet, prøver neste: {err!r}")
+                last_error = err
+        raise last_error  # alle leverandørene feilet
 
     def complete(self, messages: list[dict[str, str]]) -> str:
         """Hent hele svaret på én gang (brukes når et svar skrives om)."""
-        response = self._create(messages, stream=False)
-        choice = response.choices[0]
-        print(f"LLM (omskriving): modell={response.model} stopp={choice.finish_reason}")
-        return choice.message.content or ""
+        last_error: Exception | None = None
+        for provider in self.providers:
+            try:
+                response = provider.create(messages, stream=False)
+                choice = response.choices[0]
+                self.log(
+                    f"LLM (omskriving): {provider.name} modell={response.model} "
+                    f"stopp={choice.finish_reason}"
+                )
+                return choice.message.content or ""
+            except Exception as err:
+                self.log(f"LLM: {provider.name} feilet, prøver neste: {err!r}")
+                last_error = err
+        raise last_error

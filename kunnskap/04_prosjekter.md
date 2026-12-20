@@ -5,8 +5,8 @@ Alle prosjektene ligger på GitHub: https://github.com/ShahiFtah
 Oversikt over de viktigste programmeringsprosjektene: Sunify (Android-app for solceller, Kotlin), Fingerdeteksjon (styre PC-en med håndbevegelser, Python), Bursdagstracker (fullstack-app, React og Supabase), AI-chatbot (Python og Flask), Spør Shahi (denne RAG-chatboten, Python), UDP Directory Service (C), hendelsesdrevne mikrotjenester (TypeScript), labyrintløser og legesystem (Java).
 
 ## Spør Shahi (denne chatboten)
-Python, Streamlit, scikit-learn, fastembed, pypdf, OpenRouter.
-En chatbot som svarer på spørsmål om Shahi ut fra en egen kunnskapsbase av tekstfiler og PDF-er (CV og sertifikater). Den bruker hybrid søk (TF-IDF for like ord og embeddings for lik betydning, slått sammen med Reciprocal Rank Fusion) for å finne de mest relevante delene. Svarene faktasjekkes automatisk: står det et tall i svaret som ikke finnes i kunnskapsbasen, skrives svaret om. Prosjektet har automatiske tester og en testrapport som viser hvordan boten er forbedret.
+Python, Streamlit, scikit-learn, fastembed, pypdf, Google Gemini og OpenRouter.
+En chatbot som svarer på spørsmål om Shahi ut fra en egen kunnskapsbase av tekstfiler og PDF-er (CV og sertifikater). Den bruker hybrid søk (TF-IDF for like ord og embeddings for lik betydning, slått sammen med Reciprocal Rank Fusion) for å finne de mest relevante delene. Svarene faktasjekkes automatisk: står det et tall i svaret som ikke finnes i kunnskapsbasen, skrives svaret om. Er én AI-leverandør opptatt, går boten automatisk videre til neste. Prosjektet har automatiske tester og en testrapport som viser hvordan boten er forbedret.
 
 ## Sunify – solcelle-app (bachelorprosjekt)
 Kotlin, Jetpack Compose, Ktor, MVVM, MET-API, Google Maps.

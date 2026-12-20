@@ -45,7 +45,7 @@ sys.stdout.reconfigure(line_buffering=True)
 load_dotenv()
 # På Streamlit Community Cloud ligger nøkkelen i st.secrets i stedet for .env
 try:
-    for key in ("OPENROUTER_API_KEY", "MODEL", "BASE_URL"):
+    for key in ("GEMINI_API_KEY", "GEMINI_MODEL", "OPENROUTER_API_KEY", "MODEL", "BASE_URL"):
         if key in st.secrets and not os.getenv(key):
             os.environ[key] = st.secrets[key]
 except FileNotFoundError:
@@ -72,7 +72,7 @@ def knowledge_chunks() -> list:
 def is_daily_limit(err: Exception) -> bool:
     """Skiller dagsgrensen for kontoen fra midlertidig travelhet hos modellen."""
     text = str(err).lower()
-    return "per-day" in text or "per day" in text
+    return any(marker in text for marker in ("per-day", "per day", "perday"))
 
 
 def friendly_error(err: Exception, english: bool = False) -> str:
@@ -91,7 +91,7 @@ def friendly_error(err: Exception, english: bool = False) -> str:
             if english
             else f"Assistenten har nådd dagens grense for gratis spørsmål. Prøv igjen i morgen, eller {contact}."
         )
-    if name in ("AuthenticationError", "PermissionDeniedError") or "OPENROUTER_API_KEY" in str(err):
+    if name in ("AuthenticationError", "PermissionDeniedError") or "API-nøkkel" in str(err):
         return (
             f"The assistant is temporarily unavailable. In the meantime, you can {contact}."
             if english
@@ -200,7 +200,7 @@ if not WIDGET:
         st.subheader("Om prosjektet")
         st.markdown(
             "Laget med **Python**, **Streamlit**, **scikit-learn**, **fastembed** og en "
-            "språkmodell via **OpenRouter**. Teknikken heter *RAG* "
+            "språkmodell via **Google Gemini** og **OpenRouter**. Teknikken heter *RAG* "
             "(retrieval-augmented generation), med hybrid søk og automatisk faktasjekk.\n\n"
             "[Kildekode på GitHub](https://github.com/ShahiFtah) · "
             "[LinkedIn](https://www.linkedin.com/in/shahiftah/) · "
