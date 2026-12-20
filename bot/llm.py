@@ -23,13 +23,13 @@ GEMINI_BASE_URL = "https://generativelanguage.googleapis.com/v1beta/openai/"
 # Gemini-modeller med gratisnivå, prøvd i rekkefølge. Google bytter ut modeller
 # jevnlig (en utfaset modell gir feilkode 404), så vi har flere å falle tilbake på.
 # Verdien er innstillingen for "tenking": så lite som mulig, så svaret kommer raskt.
-# 3.x-modellene kan ikke slå av tenking helt, men "minimal" er nesten av.
+# Gemini 3-modellene kan ikke slå av tenking helt, men "minimal" er nesten av.
 # Flash-Lite står først: i testen svarte den raskt, riktig og på god norsk,
-# mens gemini-3.5-flash feilet og gjorde svaret tregt.
+# mens gemini-3.5-flash ofte er overbelastet (503). gemini-2.5-flash er fjernet,
+# fordi den svarte 404 (ikke tilgjengelig lenger).
 GEMINI_MODELS = {
     "gemini-3.1-flash-lite": "minimal",
     "gemini-3.5-flash": "minimal",
-    "gemini-2.5-flash": "none",
 }
 
 OPENROUTER_BASE_URL = "https://openrouter.ai/api/v1"
