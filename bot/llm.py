@@ -16,9 +16,11 @@ from openai import OpenAI
 DEFAULT_BASE_URL = "https://openrouter.ai/api/v1"
 # Hovedmodell: Googles Gemma 4 31B. Rask, god på norsk og stabil.
 DEFAULT_MODEL = "google/gemma-4-31b-it:free"
-# Reserve hvis hovedmodellen er opptatt eller nede. Gratis, så den kan aldri
-# koste penger. Vi bruker en modell der "tenking" kan slås av (se under).
-FALLBACK_MODELS = ["google/gemma-4-26b-a4b-it:free"]
+# Reserver hvis hovedmodellen er opptatt. Populære gratismodeller blir ofte
+# struped av leverandøren i travle perioder (feilkode 429), så vi prøver en
+# annen Gemma-modell og til slutt OpenRouters gratis-ruter, som velger blant
+# alle gratismodeller. Alle er gratis, så en reserve kan aldri koste penger.
+FALLBACK_MODELS = ["google/gemma-4-26b-a4b-it:free", "openrouter/free"]
 
 
 class LLM:

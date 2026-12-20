@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import os
 import sys
+import time
 from pathlib import Path
 
 import streamlit as st
@@ -68,10 +69,22 @@ def knowledge_chunks() -> list:
     return [c for c in get_retriever().chunks if c.source.endswith(".md")]
 
 
+def is_daily_limit(err: Exception) -> bool:
+    """Skiller dagsgrensen for kontoen fra midlertidig travelhet hos modellen."""
+    text = str(err).lower()
+    return "per-day" in text or "per day" in text
+
+
 def friendly_error(err: Exception, english: bool = False) -> str:
     """Forklar feilen for besøkende uten tekniske detaljer."""
     name = type(err).__name__
     contact = "[send Shahi an email](mailto:shahi55@outlook.com)" if english else "[send Shahi en e-post](mailto:shahi55@outlook.com)"
+    if name == "RateLimitError" and not is_daily_limit(err):
+        return (
+            "The AI model is very busy right now. Please try again in a minute."
+            if english
+            else "AI-modellen er veldig opptatt akkurat nå. Prøv igjen om et minutt."
+        )
     if name == "RateLimitError":
         return (
             f"The assistant has reached today's limit of free questions. Please try again tomorrow, or {contact}."
@@ -108,9 +121,18 @@ def answer_question(question: str, history: list[dict[str, str]]) -> tuple[str, 
     try:
         with st.spinner("Tenker ..."):
             answer = ""
-            for token in get_llm().stream(messages):
-                answer += token
-                placeholder.markdown(answer + " ▌")
+            try:
+                for token in get_llm().stream(messages):
+                    answer += token
+                    placeholder.markdown(answer + " ▌")
+            except Exception as err:
+                # Er modellen bare midlertidig opptatt (ikke dagsgrensen),
+                # venter vi litt og prøver én gang til.
+                if type(err).__name__ != "RateLimitError" or is_daily_limit(err):
+                    raise
+                print(f"Modellen er opptatt, prøver igjen: {err!r}")
+                time.sleep(4)
+                answer = get_llm().complete(messages)
             # Gratismodeller gir av og til et tomt svar. Da prøver vi én gang til.
             if not answer.strip():
                 answer = get_llm().complete(messages)
