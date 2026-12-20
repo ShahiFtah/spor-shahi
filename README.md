@@ -2,7 +2,7 @@
 
 En AI-chatbot som svarer på spørsmål om meg, Shahi Ayad Ftah: utdanning, erfaring, prosjekter og ferdigheter. I stedet for å lese hele CV-en kan en arbeidsgiver bare spørre: *«Hva gjorde han i DNB?»* eller *«Har han erfaring med Python?»*
 
-**[Prøv den her →](https://LENKE-TIL-APPEN.streamlit.app)**
+**[Prøv den her →](https://spor-shahi.streamlit.app)** · Også som chat-widget på [shahiftah.me](https://shahiftah.me)
 
 ![Tester](https://github.com/ShahiFtah/spor-shahi/actions/workflows/tests.yml/badge.svg)
 
