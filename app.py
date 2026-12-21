@@ -29,7 +29,7 @@ EXAMPLES = [
     "Hvem er Shahi?",
     "Hvorfor bør vi ansette ham?",
     "Hva gjorde han i DNB?",
-    "What projects has he built?",
+    "Hvilke prosjekter har han bygget?",
 ]
 EXAMPLES_EN = [
     "Who is Shahi?",
